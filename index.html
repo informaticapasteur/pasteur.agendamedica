@@ -2,8 +2,6 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-<script type="text/javascript">window.NREUM||(NREUM={});NREUM.info={"beacon":"bam.nr-data.net","errorBeacon":"bam.nr-data.net","licenseKey":"NRBR-79c55be788cf6d20c36","applicationID":"552100530","transactionName":"el0NTBAMDVxdSxoFSVAdFQlNAAlRTBZUFk1QVAJbFhBOU1dXQQFXTQ==","queueTime":0,"applicationTime":676,"agent":""}</script>
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PasteurCRM - Controle de Visitas Médicas</title>
     <!-- Tailwind CSS -->
@@ -78,7 +76,7 @@
                 <p id="gateSubtitle" class="mt-1 text-sm text-slate-500">Entre com seu usuário e senha para continuar.</p>
             </div>
             <form id="loginForm" onsubmit="loginUser(event)" class="space-y-4">
-                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="loginUsername" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"></label>
+                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="loginUsername" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"></label>
                 <label class="block text-sm font-semibold text-slate-700">Senha<input id="loginPassword" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"></label>
                 <p id="loginError" class="hidden text-sm text-rose-600" role="alert"></p>
                 <button class="w-full rounded-lg bg-pasteur-800 px-4 py-2.5 font-bold text-white hover:bg-pasteur-700">Entrar</button>
@@ -589,7 +587,7 @@
             <form id="userEditorForm" onsubmit="saveUser(event)" class="space-y-4 p-6">
                 <input id="editUserId" type="hidden">
                 <label class="block text-sm font-semibold text-slate-700">Nome<input id="editUserName" required maxlength="80" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
-                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="editUserUsername" type="text" required autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
+                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="editUserUsername" type="text" required autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
                 <label class="block text-sm font-semibold text-slate-700">Perfil<select id="editUserRole" onchange="updatePermissionEditor()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"><option value="representante">Representante</option><option value="admin">Administrador</option></select></label>
                 <label class="flex items-center gap-2 text-sm"><input id="editUserActive" type="checkbox" checked class="rounded"> Conta ativa</label>
                 <fieldset id="permissionFieldset" class="rounded-xl border border-slate-200 p-4"><legend class="px-1 text-sm font-bold text-pasteur-800">Módulos permitidos</legend><div class="grid grid-cols-2 gap-3 text-sm">
@@ -633,28 +631,29 @@
         let routeSettings = loadRouteSettings();
         function loadRouteSettings(saved = null) { return (!saved || typeof saved !== 'object') ? JSON.parse(JSON.stringify(DEFAULT_ROUTE_SETTINGS)) : { ...JSON.parse(JSON.stringify(DEFAULT_ROUTE_SETTINGS)), ...saved, weights: { ...DEFAULT_ROUTE_SETTINGS.weights, ...(saved.weights || {}) } }; }
         window.applyRouteSettingsToUI = () => {
-            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
             const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
-            setVal('routePreset', routeSettings.preset);
-            setVal('routeCadenceDays', routeSettings.cadenceDays);
-            setVal('routeSpecialty', routeSettings.specialty);
-            setVal('routeStatusFilter', routeSettings.status);
-            setVal('routeRankFilter', routeSettings.rank);
-            setVal('routeMinRevenue', routeSettings.minRevenue);
-            setVal('routeMinExams', routeSettings.minExams);
-            setVal('routeWeightRanking', routeSettings.weights?.ranking ?? 20);
-            setVal('routeWeightRevenue', routeSettings.weights?.revenue ?? 25);
-            setVal('routeWeightExams', routeSettings.weights?.exams ?? 10);
-            setVal('routeWeightCadence', routeSettings.weights?.cadence ?? 20);
-            setVal('routeWeightFollowup', routeSettings.weights?.followup ?? 15);
-            setVal('routeWeightDrop', routeSettings.weights?.drop ?? 5);
-            setVal('routeWeightProspecting', routeSettings.weights?.prospecting ?? 5);
-            setVal('routeWeightAvailability', routeSettings.weights?.availability ?? 10);
-            setChk('routeRespectHours', routeSettings.respectHours);
-            setChk('routeHideBooked', routeSettings.hideBooked);
-            setChk('routeAllowWeekend', routeSettings.allowWeekend);
-            setChk('routeOnlyFollowup', routeSettings.onlyFollowup);
-            setChk('routeOnlyDrop', routeSettings.onlyDrop);
+            const s = routeSettings || DEFAULT_ROUTE_SETTINGS;
+            setVal('routePreset', s.preset);
+            setVal('routeCadenceDays', s.cadenceDays);
+            setVal('routeSpecialty', s.specialty);
+            setVal('routeStatusFilter', s.status);
+            setVal('routeRankFilter', s.rank);
+            setVal('routeMinRevenue', s.minRevenue);
+            setVal('routeMinExams', s.minExams);
+            setVal('routeWeightRanking', s.weights?.ranking ?? 20);
+            setVal('routeWeightRevenue', s.weights?.revenue ?? 25);
+            setVal('routeWeightExams', s.weights?.exams ?? 10);
+            setVal('routeWeightCadence', s.weights?.cadence ?? 20);
+            setVal('routeWeightFollowup', s.weights?.followup ?? 15);
+            setVal('routeWeightDrop', s.weights?.drop ?? 5);
+            setVal('routeWeightProspecting', s.weights?.prospecting ?? 5);
+            setVal('routeWeightAvailability', s.weights?.availability ?? 10);
+            setChk('routeRespectHours', s.respectHours);
+            setChk('routeHideBooked', s.hideBooked);
+            setChk('routeAllowWeekend', s.allowWeekend);
+            setChk('routeOnlyFollowup', s.onlyFollowup);
+            setChk('routeOnlyDrop', s.onlyDrop);
         };
         window.applyCloudRouteSettings = saved => { routeSettings = loadRouteSettings(saved); window.applyRouteSettingsToUI(); };
         function persistUsers() {}
@@ -956,76 +955,3 @@
             const updated = users.find(u => u.id === id);
             if (!updated || !updated.active) await auth.signOut();
             else { currentUser = { ...updated, uid: updated.id }; applySession(currentUser); }
-          }
-          showToast('Perfil salvo no Firestore.');
-        } catch (err) {
-          showToast(err.message || 'Não foi possível salvar o perfil.', true);
-        }
-      };
-
-      window.toggleUserActive = async id => {
-        if (!isAdmin(currentUser) || id === currentUser.uid) return;
-        try {
-          const target = users.find(u => u.id === id);
-          if (!target) return;
-          const nextActive = target.active === false;
-          await firestore.collection('users').doc(id).set({ active: nextActive }, { merge: true });
-          target.active = nextActive;
-          renderUsers();
-          showToast(nextActive ? 'Conta ativada.' : 'Conta bloqueada.');
-        } catch (err) {
-          showToast(err.message || 'Não foi possível alterar a conta.', true);
-        }
-      };
-
-      window.resetEverything = async () => {
-        if (!isAdmin(currentUser) || document.getElementById('resetPhrase').value.trim() !== 'ZERAR TUDO') return;
-        try {
-          await saveQueue;
-          dataVersion += 1;
-          await firestore.collection('crm_data').doc('main').set({
-            data: emptyDb(),
-            version: dataVersion,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedBy: auth.currentUser.uid
-          });
-          db = emptyDb();
-          closeModal('modalResetAll');
-          updateBadges();
-          showToast('Dados do CRM apagados no Firestore; contas foram mantidas.');
-        } catch (err) {
-          showToast(err.message || 'Não foi possível apagar os dados.', true);
-        }
-      };
-
-      async function showLoginOrBootstrap(message) {
-        gate(message || 'Entre com seu usuário e senha para continuar.');
-      }
-
-      function startFirebase() {
-        if (!window.firebase?.initializeApp) {
-          gate('As bibliotecas do Firebase não carregaram. Recarregue a página.');
-          return;
-        }
-        try {
-          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-          auth = firebase.auth();
-          firestore = firebase.firestore();
-          auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(console.error);
-          if (!authStarted) {
-            authStarted = true;
-            auth.onAuthStateChanged(user => user ? showSession(user) : showLoginOrBootstrap('Entre com seu usuário e senha para continuar.'));
-          }
-        } catch (err) {
-          console.error(err);
-          gate('Configuração Firebase inválida.');
-        }
-      }
-
-      window.restoreSession = startFirebase;
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startFirebase, { once: true });
-      else startFirebase();
-    })();
-    </script>
-</body>
-</html>
