@@ -425,7 +425,7 @@
 
                 <section id="tab-users" class="tab-content space-y-5">
                     <div class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                        <div><h3 class="font-bold text-pasteur-800">Contas de acesso e permissões</h3><p class="mt-1 text-xs text-slate-500">Edite perfis, bloqueie ou ative contas no Firestore. Para criar senhas de novos usuários no plano gratuito, use Authentication → Usuários no Firebase Console.</p></div>
+                        <div><h3 class="font-bold text-pasteur-800">Contas de acesso e permissões</h3><p class="mt-1 text-xs text-slate-500">Crie e edite perfis e permissões por módulo no Firestore. Use o gerador de credenciais para copiar o e-mail interno e a senha temporária para o Firebase Console (Authentication → Usuários).</p></div>
                         <button onclick="openUserEditor()" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white"><i class="fa-solid fa-user-plus mr-2"></i>Registrar perfil</button>
                     </div>
                     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">Representante</th><th class="px-4 py-3">Usuário</th><th class="px-4 py-3">Perfil</th><th class="px-4 py-3">Acesso</th><th class="px-4 py-3 text-right">Ações</th></tr></thead><tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody></table></div></div>
@@ -587,12 +587,38 @@
             <form id="userEditorForm" onsubmit="saveUser(event)" class="space-y-4 p-6">
                 <input id="editUserId" type="hidden">
                 <label class="block text-sm font-semibold text-slate-700">Nome<input id="editUserName" required maxlength="80" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
-                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="editUserUsername" type="text" required autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
+                <label class="block text-sm font-semibold text-slate-700">Usuário<input id="editUserUsername" type="text" required oninput="updateAuthEmailPreview()" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" title="Use de 3 a 32 letras, números, ponto, hífen ou sublinhado." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"></label>
                 <label class="block text-sm font-semibold text-slate-700">Perfil<select id="editUserRole" onchange="updatePermissionEditor()" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"><option value="representante">Representante</option><option value="admin">Administrador</option></select></label>
                 <label class="flex items-center gap-2 text-sm"><input id="editUserActive" type="checkbox" checked class="rounded"> Conta ativa</label>
                 <fieldset id="permissionFieldset" class="rounded-xl border border-slate-200 p-4"><legend class="px-1 text-sm font-bold text-pasteur-800">Módulos permitidos</legend><div class="grid grid-cols-2 gap-3 text-sm">
                     <label><input type="checkbox" name="permission" value="dashboard"> Dashboard</label><label><input type="checkbox" name="permission" value="medicos"> Médicos</label><label><input type="checkbox" name="permission" value="agenda"> Agenda</label><label><input type="checkbox" name="permission" value="rota"> Rota inteligente</label><label><input type="checkbox" name="permission" value="historico"> Histórico</label><label><input type="checkbox" name="permission" value="producao"> Produção</label><label><input type="checkbox" name="permission" value="alertas"> Alertas</label><label><input type="checkbox" name="permission" value="dados"> Importar e exportar</label>
                 </div></fieldset>
+                <div id="authCredentialBox" class="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-900">
+                            <i class="fa-solid fa-key mr-1.5"></i>Credencial para Firebase Authentication
+                        </p>
+                        <button type="button" onclick="generateTempPassword()" class="text-xs font-semibold text-pasteur-800 hover:underline">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Gerar senha
+                        </button>
+                    </div>
+                    <p class="text-[11px] leading-relaxed text-amber-800">
+                        No plano gratuito (Spark), crie o login em <strong>Firebase Console → Authentication → Usuários</strong> usando o e-mail interno abaixo:
+                    </p>
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <label class="block text-xs font-semibold text-slate-700">E-mail interno (Auth)
+                            <input id="editUserAuthEmail" type="text" readonly class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-700">
+                        </label>
+                        <label class="block text-xs font-semibold text-slate-700">Senha temporária (opcional)
+                            <input id="editUserTempPass" type="text" placeholder="Clique em Gerar senha" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-700">
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="copyAuthCredentials()" class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">
+                            <i class="fa-solid fa-copy mr-1.5"></i>Copiar e-mail + senha
+                        </button>
+                    </div>
+                </div>
                 <div class="flex justify-end gap-2 border-t pt-4"><button type="button" onclick="closeModal('modalUserEditor')" class="rounded-lg px-4 py-2 text-sm text-slate-600">Cancelar</button><button class="rounded-lg bg-pasteur-800 px-5 py-2 text-sm font-bold text-white">Salvar perfil</button></div>
             </form>
         </div>
@@ -732,6 +758,28 @@
             fieldset.classList.toggle('opacity-50', isAdmin);
             fieldset.querySelectorAll('input[name="permission"]').forEach(input => { input.disabled = isAdmin; if (values) input.checked = isAdmin || values.includes(input.value); else if (isAdmin) input.checked = true; });
         }
+        function updateAuthEmailPreview() {
+            const u = normalizeUsername(document.getElementById('editUserUsername')?.value || '');
+            const emailEl = document.getElementById('editUserAuthEmail');
+            if (emailEl) emailEl.value = u ? `${u}@pasteuragenda-c57a9.firebaseapp.com` : '';
+        }
+        function generateTempPassword() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$';
+            let pass = '';
+            for (let i = 0; i < 12; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            const el = document.getElementById('editUserTempPass');
+            if (el) el.value = pass;
+        }
+        function copyAuthCredentials() {
+            updateAuthEmailPreview();
+            const email = document.getElementById('editUserAuthEmail')?.value || '';
+            const pass = document.getElementById('editUserTempPass')?.value || '(defina a senha no Console)';
+            if (!email) { showToast('Informe o usuário primeiro.', true); return; }
+            const text = `E-mail: ${email}\nSenha: ${pass}`;
+            navigator.clipboard.writeText(text)
+                .then(() => showToast('Credenciais copiadas! Cole no Firebase Console.'))
+                .catch(() => showToast('Não foi possível copiar automaticamente.', true));
+        }
         function openUserEditor(id = '') {
             if (!currentUserIsAdmin()) return;
             const user = users.find(u => u.id === id);
@@ -741,6 +789,8 @@
             document.getElementById('editUserUsername').value = user?.username || '';
             document.getElementById('editUserRole').value = user?.role || 'representante';
             document.getElementById('editUserActive').checked = user ? user.active !== false : true;
+            document.getElementById('editUserTempPass').value = '';
+            updateAuthEmailPreview();
             updatePermissionEditor(user?.permissions || ['dashboard','medicos','agenda','rota','historico','producao','alertas']);
             openModal('modalUserEditor');
         }
@@ -785,27 +835,48 @@
       }
 
       async function loadProfile(user) {
-        const snap = await firestore.collection('users').doc(user.uid).get();
-        if (snap.exists) {
-          const data = snap.data() || {};
+        const emailPrefix = normalizeName((user.email || '').split('@')[0]);
+        const byUid = await firestore.collection('users').doc(user.uid).get();
+        if (byUid.exists) {
+          const data = byUid.data() || {};
           return {
-            id: user.uid,
+            id: byUid.id,
             uid: user.uid,
-            name: data.name || user.email.split('@')[0],
-            username: normalizeName(data.username || user.email.split('@')[0]),
+            name: data.name || emailPrefix,
+            username: normalizeName(data.username || emailPrefix),
             role: data.role || 'representante',
             active: data.active !== false,
             permissions: Array.isArray(data.permissions) ? data.permissions : [...PERMISSION_MODULES]
           };
         }
+
+        const byUsername = await firestore.collection('users').doc(emailPrefix).get();
+        if (byUsername.exists) {
+          const data = byUsername.data() || {};
+          await firestore.collection('users').doc(user.uid).set({
+            ...data,
+            username: normalizeName(data.username || emailPrefix),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          return {
+            id: user.uid,
+            uid: user.uid,
+            name: data.name || emailPrefix,
+            username: normalizeName(data.username || emailPrefix),
+            role: data.role || 'representante',
+            active: data.active !== false,
+            permissions: Array.isArray(data.permissions) ? data.permissions : []
+          };
+        }
+
         return {
           id: user.uid,
           uid: user.uid,
-          name: user.email.split('@')[0],
-          username: normalizeName(user.email.split('@')[0]),
-          role: 'admin',
-          active: true,
-          permissions: [...PERMISSION_MODULES]
+          name: emailPrefix,
+          username: emailPrefix,
+          role: 'representante',
+          active: false,
+          permissions: []
         };
       }
 
@@ -814,7 +885,7 @@
           const sessionUser = await loadProfile(user);
           if (sessionUser.active === false) {
             await auth.signOut();
-            gate('Conta desativada. Contate o administrador.');
+            gate('Conta desativada ou sem perfil cadastrado. Contate o administrador.');
             return;
           }
           currentUser = sessionUser;
@@ -955,3 +1026,76 @@
             const updated = users.find(u => u.id === id);
             if (!updated || !updated.active) await auth.signOut();
             else { currentUser = { ...updated, uid: updated.id }; applySession(currentUser); }
+          }
+          showToast('Perfil salvo no Firestore.');
+        } catch (err) {
+          showToast(err.message || 'Não foi possível salvar o perfil.', true);
+        }
+      };
+
+      window.toggleUserActive = async id => {
+        if (!isAdmin(currentUser) || id === currentUser.uid) return;
+        try {
+          const target = users.find(u => u.id === id);
+          if (!target) return;
+          const nextActive = target.active === false;
+          await firestore.collection('users').doc(id).set({ active: nextActive }, { merge: true });
+          target.active = nextActive;
+          renderUsers();
+          showToast(nextActive ? 'Conta ativada.' : 'Conta bloqueada.');
+        } catch (err) {
+          showToast(err.message || 'Não foi possível alterar a conta.', true);
+        }
+      };
+
+      window.resetEverything = async () => {
+        if (!isAdmin(currentUser) || document.getElementById('resetPhrase').value.trim() !== 'ZERAR TUDO') return;
+        try {
+          await saveQueue;
+          dataVersion += 1;
+          await firestore.collection('crm_data').doc('main').set({
+            data: emptyDb(),
+            version: dataVersion,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: auth.currentUser.uid
+          });
+          db = emptyDb();
+          closeModal('modalResetAll');
+          updateBadges();
+          showToast('Dados do CRM apagados no Firestore; contas foram mantidas.');
+        } catch (err) {
+          showToast(err.message || 'Não foi possível apagar os dados.', true);
+        }
+      };
+
+      async function showLoginOrBootstrap(message) {
+        gate(message || 'Entre com seu usuário e senha para continuar.');
+      }
+
+      function startFirebase() {
+        if (!window.firebase?.initializeApp) {
+          gate('As bibliotecas do Firebase não carregaram. Recarregue a página.');
+          return;
+        }
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          auth = firebase.auth();
+          firestore = firebase.firestore();
+          auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(console.error);
+          if (!authStarted) {
+            authStarted = true;
+            auth.onAuthStateChanged(user => user ? showSession(user) : showLoginOrBootstrap('Entre com seu usuário e senha para continuar.'));
+          }
+        } catch (err) {
+          console.error(err);
+          gate('Configuração Firebase inválida.');
+        }
+      }
+
+      window.restoreSession = startFirebase;
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startFirebase, { once: true });
+      else startFirebase();
+    })();
+    </script>
+</body>
+</html>
