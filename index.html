@@ -438,7 +438,7 @@
         </div>
     </div>
 
-    <!-- MODALS (mantidos idênticos) -->
+    <!-- MODALS -->
     <div id="modalImportar" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-pasteur-800 text-white flex items-center justify-between">
@@ -620,7 +620,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script>
-        // Mantenha aqui o restante das funções de UI/negócio do seu index.html original
         const PERMISSION_MODULES = ['dashboard','medicos','agenda','rota','historico','producao','alertas','dados'];
         let users = [];
         let currentUser = null;
@@ -633,7 +632,31 @@
         const DEFAULT_ROUTE_SETTINGS = { preset: 'equilibrada', cadenceDays: 30, specialty: '', status: 'ativos-prospeccao', rank: 'todos', minRevenue: 0, minExams: 0, respectHours: true, hideBooked: true, allowWeekend: false, onlyFollowup: false, onlyDrop: false, weights: { ranking: 20, revenue: 25, exams: 10, cadence: 20, followup: 15, drop: 5, prospecting: 5, availability: 10 } };
         let routeSettings = loadRouteSettings();
         function loadRouteSettings(saved = null) { return (!saved || typeof saved !== 'object') ? JSON.parse(JSON.stringify(DEFAULT_ROUTE_SETTINGS)) : { ...JSON.parse(JSON.stringify(DEFAULT_ROUTE_SETTINGS)), ...saved, weights: { ...DEFAULT_ROUTE_SETTINGS.weights, ...(saved.weights || {}) } }; }
-        window.applyCloudRouteSettings = saved => { routeSettings = loadRouteSettings(saved); applyRouteSettingsToUI(); };
+        window.applyRouteSettingsToUI = () => {
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+            setVal('routePreset', routeSettings.preset);
+            setVal('routeCadenceDays', routeSettings.cadenceDays);
+            setVal('routeSpecialty', routeSettings.specialty);
+            setVal('routeStatusFilter', routeSettings.status);
+            setVal('routeRankFilter', routeSettings.rank);
+            setVal('routeMinRevenue', routeSettings.minRevenue);
+            setVal('routeMinExams', routeSettings.minExams);
+            setVal('routeWeightRanking', routeSettings.weights?.ranking ?? 20);
+            setVal('routeWeightRevenue', routeSettings.weights?.revenue ?? 25);
+            setVal('routeWeightExams', routeSettings.weights?.exams ?? 10);
+            setVal('routeWeightCadence', routeSettings.weights?.cadence ?? 20);
+            setVal('routeWeightFollowup', routeSettings.weights?.followup ?? 15);
+            setVal('routeWeightDrop', routeSettings.weights?.drop ?? 5);
+            setVal('routeWeightProspecting', routeSettings.weights?.prospecting ?? 5);
+            setVal('routeWeightAvailability', routeSettings.weights?.availability ?? 10);
+            setChk('routeRespectHours', routeSettings.respectHours);
+            setChk('routeHideBooked', routeSettings.hideBooked);
+            setChk('routeAllowWeekend', routeSettings.allowWeekend);
+            setChk('routeOnlyFollowup', routeSettings.onlyFollowup);
+            setChk('routeOnlyDrop', routeSettings.onlyDrop);
+        };
+        window.applyCloudRouteSettings = saved => { routeSettings = loadRouteSettings(saved); window.applyRouteSettingsToUI(); };
         function persistUsers() {}
         function normalizeUsername(value) { return String(value || '').trim().toLowerCase(); }
         function isValidUsername(value) { return /^[a-z0-9._-]{3,32}$/.test(normalizeUsername(value)); }
@@ -776,7 +799,6 @@
             permissions: Array.isArray(data.permissions) ? data.permissions : [...PERMISSION_MODULES]
           };
         }
-        // Fallback inicial para o primeiro login autenticado via Email/Password
         return {
           id: user.uid,
           uid: user.uid,
@@ -822,7 +844,10 @@
           crmReady = true;
           window.cloudSaveReady = true;
           applySession(sessionUser);
-          if (hasPermission('rota')) window.applyCloudRouteSettings(routePrefs);
+          if (hasPermission('rota')) {
+            try { window.applyCloudRouteSettings?.(routePrefs); }
+            catch (e) { console.warn('Aviso ao aplicar preferências da rota:', e); }
+          }
           updateBadges();
           const status = document.getElementById('cloudStorageStatus');
           if (status) status.textContent = 'Dados na nuvem (Firestore)';
