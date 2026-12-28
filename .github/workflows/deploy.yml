@@ -1,0 +1,39 @@
+name: Deploy Firebase
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependencias das Functions
+        run: npm ci
+        working-directory: functions
+
+      - name: Instalar Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Autenticar com o Secret
+        shell: bash
+        env:
+          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PASTEURAGENDA }}
+        run: |
+          echo "$FIREBASE_SA_JSON" > /tmp/sa-key.json
+          echo "GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa-key.json" >> "$GITHUB_ENV"
+
+      - name: Enviar Functions e regras do Firestore
+        run: firebase deploy --only functions,firestore:rules --project pasteuragenda-c57a9 --non-interactive
+
+      - name: Apagar chave temporaria
+        if: always()
+        run: rm -f /tmp/sa-key.json
